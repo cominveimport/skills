@@ -10,6 +10,7 @@
       "availability": "declared",
       "cost": "none",
       "requires_auth": false,
+      "auth_verified": false,
       "risk": "low"
     },
     {
@@ -21,6 +22,7 @@
       "availability": "declared",
       "cost": "paid_or_unknown",
       "requires_auth": true,
+      "auth_verified": false,
       "risk": "external"
     },
     {
@@ -32,6 +34,7 @@
       "availability": "declared",
       "cost": "unknown",
       "requires_auth": true,
+      "auth_verified": false,
       "risk": "external"
     }
   ]
