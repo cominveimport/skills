@@ -27,6 +27,7 @@ class Candidate:
     availability: str
     cost: str
     requires_auth: bool
+    auth_verified: bool
     risk: str
 
 
@@ -60,7 +61,7 @@ def load_registry(path: str | Path) -> list[Candidate]:
             raise RegistryError(f"{prefix} must be an object")
 
         required = ("id", "label", "provider", "adapter", "capabilities",
-                    "availability", "cost", "requires_auth", "risk")
+                    "availability", "cost", "requires_auth", "auth_verified", "risk")
         missing = [key for key in required if key not in row]
         if missing:
             raise RegistryError(f"{prefix} missing fields: {', '.join(missing)}")
@@ -88,6 +89,8 @@ def load_registry(path: str | Path) -> list[Candidate]:
             raise RegistryError(f"{prefix}.risk is invalid")
         if not isinstance(row["requires_auth"], bool):
             raise RegistryError(f"{prefix}.requires_auth must be boolean")
+        if not isinstance(row["auth_verified"], bool):
+            raise RegistryError(f"{prefix}.auth_verified must be boolean")
 
         candidates.append(Candidate(
             id=candidate_id,
@@ -98,6 +101,7 @@ def load_registry(path: str | Path) -> list[Candidate]:
             availability=row["availability"],
             cost=row["cost"],
             requires_auth=row["requires_auth"],
+            auth_verified=row["auth_verified"],
             risk=row["risk"],
         ))
 
@@ -113,11 +117,10 @@ def select(
     allow_paid: bool = True,
     require_verified_health: bool = False,
 ) -> Decision:
-    """Select the best declared candidate without executing it.
+    """Select the best candidate without executing it.
 
     Policies: balanced, local_first, no_paid.
-    'connected' and 'healthy' are distinct states; only the latter satisfies
-    require_verified_health.
+    Authentication and health must be explicitly verified when required.
     """
     if not required_capabilities:
         raise ValueError("At least one required capability must be specified")
@@ -139,7 +142,10 @@ def select(
             rejected.append({"id": item.id, "reason": "health_not_verified",
                              "details": item.availability})
             continue
-        if not allow_external and item.risk != "low":
+        if item.requires_auth and not item.auth_verified:
+            rejected.append({"id": item.id, "reason": "authentication_not_verified"})
+            continue
+        if not allow_external and item.provider != "local":
             rejected.append({"id": item.id, "reason": "external_execution_blocked"})
             continue
         if (not allow_paid or policy == "no_paid") and item.cost not in {"none", "free"}:
@@ -148,7 +154,6 @@ def select(
         eligible.append(item)
 
     def score(item: Candidate) -> tuple[int, int, int, str]:
-        # Availability is deliberately conservative: declaration is not proof.
         availability_rank = {"healthy": 0, "connected": 1, "declared": 2,
                              "unavailable": 3}[item.availability]
         cost_rank = {"none": 0, "free": 1, "paid": 3,
