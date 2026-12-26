@@ -1,0 +1,21 @@
+name: Camaleon tests
+
+on:
+  push:
+    branches:
+      - feature/camaleon-core
+  pull_request:
+    paths:
+      - "camaleon/**"
+      - ".github/workflows/camaleon-tests.yml"
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run deterministic unit tests
+        run: python -m unittest discover -s camaleon/tests -v
