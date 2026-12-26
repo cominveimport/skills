@@ -116,6 +116,7 @@ def select(
     allow_external: bool = True,
     allow_paid: bool = True,
     require_verified_health: bool = False,
+    allow_destructive: bool = False,
 ) -> Decision:
     """Select the best candidate without executing it.
 
@@ -141,6 +142,9 @@ def select(
         if require_verified_health and item.availability != "healthy":
             rejected.append({"id": item.id, "reason": "health_not_verified",
                              "details": item.availability})
+            continue
+        if item.risk == "destructive" and not allow_destructive:
+            rejected.append({"id": item.id, "reason": "destructive_action_blocked"})
             continue
         if item.requires_auth and not item.auth_verified:
             rejected.append({"id": item.id, "reason": "authentication_not_verified"})
