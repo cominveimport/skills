@@ -16,6 +16,7 @@ def candidate_row(**overrides):
         "availability": "healthy",
         "cost": "none",
         "requires_auth": False,
+        "auth_verified": False,
         "risk": "low",
     }
     row.update(overrides)
@@ -52,7 +53,7 @@ class SelectionTests(unittest.TestCase):
     def test_selects_local_free_candidate_under_no_paid_policy(self):
         rows = [
             make_candidate(id="external", provider="external", adapter="http.api",
-                           cost="paid", risk="external"),
+                           cost="paid", requires_auth=True, auth_verified=True, risk="external"),
             make_candidate(id="local"),
         ]
         result = select(rows, {"file.inspect"}, "no_paid")
@@ -77,9 +78,16 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(result.rejected[0]["reason"], "missing_capabilities")
 
     def test_external_can_be_blocked(self):
-        rows = [make_candidate(provider="external", risk="external")]
+        rows = [make_candidate(provider="external", risk="low")]
         result = select(rows, {"file.inspect"}, allow_external=False)
         self.assertIsNone(result.selected)
+        self.assertEqual(result.rejected[0]["reason"], "external_execution_blocked")
+
+    def test_unverified_auth_is_rejected(self):
+        rows = [make_candidate(requires_auth=True, auth_verified=False)]
+        result = select(rows, {"file.inspect"})
+        self.assertIsNone(result.selected)
+        self.assertEqual(result.rejected[0]["reason"], "authentication_not_verified")
 
     def test_empty_requirements_rejected(self):
         with self.assertRaisesRegex(ValueError, "At least one"):
