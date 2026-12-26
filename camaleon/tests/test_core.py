@@ -94,5 +94,26 @@ class SelectionTests(unittest.TestCase):
             select([make_candidate()], set())
 
 
+class DestructiveRiskTests(unittest.TestCase):
+    def test_destructive_candidate_is_rejected_by_default(self):
+        dangerous = make_candidate(
+            id="dangerous", provider="external", adapter="http.execute",
+            capabilities=["repository.write"], availability="healthy",
+            cost="free", risk="destructive",
+        )
+        result = select([dangerous], {"repository.write"})
+        self.assertIsNone(result.selected)
+        self.assertEqual(result.rejected[0]["reason"], "destructive_action_blocked")
+
+    def test_destructive_candidate_can_be_selected_only_with_explicit_opt_in(self):
+        dangerous = make_candidate(
+            id="dangerous", provider="external", adapter="http.execute",
+            capabilities=["repository.write"], availability="healthy",
+            cost="free", risk="destructive",
+        )
+        result = select([dangerous], {"repository.write"}, allow_destructive=True)
+        self.assertEqual(result.selected.id, "dangerous")
+
+
 if __name__ == "__main__":
     unittest.main()
