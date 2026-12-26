@@ -36,7 +36,7 @@ Exit codes: `0` candidate selected, `2` no compatible candidate or invalid input
 
 - Selection only; no external actions are performed.
 - No secrets are stored in the registry.
-- Paid or destructive execution is outside this prototype and must require a separate authorization gate.
+- Destructive-risk candidates are rejected by default; `--allow-destructive` only permits selection and never executes an adapter. Actual destructive execution must require a separate authorization gate.\n- Paid execution is outside this prototype and must require a separate authorization gate.
 - Missing evidence is treated as unknown, not as success.
 
 ## Status
