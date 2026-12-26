@@ -22,6 +22,8 @@ def main() -> int:
                         help="Reject paid and unknown-cost adapters")
     parser.add_argument("--require-healthy", action="store_true",
                         help="Only accept providers marked healthy by a trusted health check")
+    parser.add_argument("--allow-destructive", action="store_true",
+                        help="Allow selection of destructive-risk adapters (does not execute them)")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable decision")
     args = parser.parse_args()
 
@@ -34,6 +36,7 @@ def main() -> int:
             allow_external=not args.no_external,
             allow_paid=not args.no_paid,
             require_verified_health=args.require_healthy,
+            allow_destructive=args.allow_destructive,
         )
     except (RegistryError, ValueError) as exc:
         print(f"camaleon: {exc}", file=sys.stderr)
