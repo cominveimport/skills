@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "local-tools",
+      "label": "Local deterministic tools",
+      "provider": "local",
+      "adapter": "local.command",
+      "capabilities": ["file.inspect", "text.transform", "code.test"],
+      "availability": "declared",
+      "cost": "none",
+      "requires_auth": false,
+      "risk": "low"
+    },
+    {
+      "id": "generic-media-api",
+      "label": "Generic media API adapter (placeholder)",
+      "provider": "external",
+      "adapter": "http.media",
+      "capabilities": ["image.generate", "image.edit", "video.generate", "video.enhance"],
+      "availability": "declared",
+      "cost": "paid_or_unknown",
+      "requires_auth": true,
+      "risk": "external"
+    },
+    {
+      "id": "generic-mcp",
+      "label": "Generic MCP connector (placeholder)",
+      "provider": "mcp",
+      "adapter": "mcp.tool",
+      "capabilities": ["repository.read", "repository.write", "browser.inspect"],
+      "availability": "declared",
+      "cost": "unknown",
+      "requires_auth": true,
+      "risk": "external"
+    }
+  ]
+}
