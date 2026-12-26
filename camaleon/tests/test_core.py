@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from camaleon.core import RegistryError, load_registry, select
+from camaleon.core import Candidate, RegistryError, load_registry, select
 
 
 def candidate_row(**overrides):
@@ -20,6 +20,12 @@ def candidate_row(**overrides):
     }
     row.update(overrides)
     return row
+
+
+def make_candidate(**overrides):
+    row = candidate_row(**overrides)
+    row["capabilities"] = frozenset(row["capabilities"])
+    return Candidate(**row)
 
 
 class RegistryTests(unittest.TestCase):
@@ -45,39 +51,39 @@ class RegistryTests(unittest.TestCase):
 class SelectionTests(unittest.TestCase):
     def test_selects_local_free_candidate_under_no_paid_policy(self):
         rows = [
-            candidate_row(id="external", provider="external", adapter="http.api",
-                          cost="paid", risk="external"),
-            candidate_row(id="local"),
+            make_candidate(id="external", provider="external", adapter="http.api",
+                           cost="paid", risk="external"),
+            make_candidate(id="local"),
         ]
         result = select(rows, {"file.inspect"}, "no_paid")
         self.assertEqual(result.selected.id, "local")
         self.assertEqual(result.rejected[0]["reason"], "paid_or_unknown_cost")
 
     def test_unknown_cost_is_not_treated_as_free(self):
-        rows = [candidate_row(cost="unknown")]
+        rows = [make_candidate(cost="unknown")]
         result = select(rows, {"file.inspect"}, "no_paid")
         self.assertIsNone(result.selected)
 
     def test_declared_is_not_healthy(self):
-        rows = [candidate_row(availability="declared")]
+        rows = [make_candidate(availability="declared")]
         result = select(rows, {"file.inspect"}, require_verified_health=True)
         self.assertIsNone(result.selected)
         self.assertEqual(result.rejected[0]["reason"], "health_not_verified")
 
     def test_requires_all_capabilities(self):
-        rows = [candidate_row()]
+        rows = [make_candidate()]
         result = select(rows, {"file.inspect", "video.generate"})
         self.assertIsNone(result.selected)
         self.assertEqual(result.rejected[0]["reason"], "missing_capabilities")
 
     def test_external_can_be_blocked(self):
-        rows = [candidate_row(provider="external", risk="external")]
+        rows = [make_candidate(provider="external", risk="external")]
         result = select(rows, {"file.inspect"}, allow_external=False)
         self.assertIsNone(result.selected)
 
     def test_empty_requirements_rejected(self):
         with self.assertRaisesRegex(ValueError, "At least one"):
-            select([candidate_row()], set())
+            select([make_candidate()], set())
 
 
 if __name__ == "__main__":
